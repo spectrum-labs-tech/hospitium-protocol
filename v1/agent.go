@@ -17,6 +17,7 @@ package v1
 
 import (
 	"encoding/json"
+	"net/http"
 	"time"
 )
 
@@ -57,6 +58,12 @@ type DesiredStateResponse struct {
 	Operations []Operation `json:"operations"`
 	ServerTime time.Time   `json:"server_time"`
 }
+
+// StatusHubRemoved is what every authenticated agent endpoint answers a hub whose owner removed it
+// from their organization. It is final for that credential, unlike 401 (which an agent keeps
+// retrying): the agent stops managing its TVs, forgets its credential and everything it cached,
+// and goes back to waiting to be claimed. Its claim secret, and so its claim code, don't change.
+const StatusHubRemoved = http.StatusGone
 
 // DeviceAssignment is one TV the agent is responsible for.
 type DeviceAssignment struct {
