@@ -203,6 +203,19 @@ const (
 	ServiceCast       = "_googlecast._tcp"
 	ServiceADBConnect = "_adb-tls-connect._tcp"
 	ServiceADBPairing = "_adb-tls-pairing._tcp"
+	// ServiceAndroidTVRemote is the remote-control service every Android TV and Google TV runs. A
+	// Cast device without it (a Chromecast that only casts, a smart display) has no ADB to manage.
+	ServiceAndroidTVRemote = "_androidtvremote2._tcp"
+)
+
+// What kind of device a DiscoveredTV is, as far as its hub can tell.
+const (
+	// DiscoveredKindTV: an Android TV or Google TV (it advertises the TV remote service or
+	// wireless debugging), which a hub can manage once debugging is on.
+	DiscoveredKindTV = "tv"
+	// DiscoveredKindCast: a screen that only casts, such as an older Chromecast or a smart display.
+	// A hub can't manage it.
+	DiscoveredKindCast = "cast"
 )
 
 // DiscoveredTV is one TV seen on the hub's network, merged across the services it advertises.
@@ -221,6 +234,9 @@ type DiscoveredTV struct {
 	// Services are the mDNS service types seen for this TV.
 	Services []string  `json:"services"`
 	SeenAt   time.Time `json:"seen_at"`
+	// Kind is DiscoveredKindTV or DiscoveredKindCast (added in v0.10.0). Empty from a hub that
+	// doesn't classify: treat it as unknown, never as unmanageable.
+	Kind string `json:"kind,omitempty"`
 }
 
 type DeviceStatus struct {
