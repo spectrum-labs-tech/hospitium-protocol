@@ -67,6 +67,17 @@ type DeviceAssignment struct {
 	// generation they fully reconciled as ObservedGeneration.
 	Generation int64      `json:"generation"`
 	Spec       DeviceSpec `json:"spec"`
+	// AuthorizeUntil is set while a person is at the TV to accept its "Allow debugging?" prompt:
+	// until this instant, measured against DesiredStateResponse.ServerTime, the agent may make
+	// connections that show the prompt. Outside it, an agent the TV has answered "unauthorized"
+	// must not connect to that TV again, so nobody watching it is ever asked (see AuthorizeOpen).
+	AuthorizeUntil *time.Time `json:"authorize_until,omitempty"`
+}
+
+// AuthorizeOpen reports whether a's approval window is open at the control plane's serverTime. The
+// agent's own clock isn't consulted, so a hub with the wrong time behaves the same.
+func (a DeviceAssignment) AuthorizeOpen(serverTime time.Time) bool {
+	return a.AuthorizeUntil != nil && serverTime.Before(*a.AuthorizeUntil)
 }
 
 // DeviceSpec is the declarative desired state of a TV. Reconciliation must
