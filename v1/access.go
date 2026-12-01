@@ -109,12 +109,12 @@ type AccessLock struct {
 // plane has already widened from the stay's check-in and checkout (a lead before arrival, a grace
 // after departure, and never before the previous stay in the unit has left).
 type AccessStay struct {
-	StayID      int64      `json:"stay_id"`
-	UnitIDs     []int64    `json:"unit_ids"`
-	CheckIn     time.Time  `json:"check_in"`
-	CheckOut    time.Time  `json:"check_out"`
-	AccessFrom  time.Time  `json:"access_from"`
-	AccessUntil time.Time  `json:"access_until"`
+	StayID      int64     `json:"stay_id"`
+	UnitIDs     []int64   `json:"unit_ids"`
+	CheckIn     time.Time `json:"check_in"`
+	CheckOut    time.Time `json:"check_out"`
+	AccessFrom  time.Time `json:"access_from"`
+	AccessUntil time.Time `json:"access_until"`
 	// Code is empty, and Slots too, when the stay has nothing to put on a lock: its unit has no
 	// lock, or its code isn't made yet. The stay still drives heating and cooling. An access
 	// service never stores an empty code and never treats one as "remove": a slot named with an
