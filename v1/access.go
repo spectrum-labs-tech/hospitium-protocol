@@ -35,6 +35,9 @@ const (
 	PathAccessReport = "/v1/access/report"
 )
 
+// ClosedStayDays is how long a stay remains in a hub's schedule after its access has ended.
+const ClosedStayDays = 3
+
 // QueryAccessHave names the schedule version the hub already holds; 0 or absent when it has none.
 const QueryAccessHave = "have"
 
@@ -57,10 +60,13 @@ type AccessScheduleResponse struct {
 }
 
 // AccessSchedule is everything one hub enforces. Version only ever rises for a hub; an access
-// service refuses a schedule older than the one it holds. A stay is left out only once its
-// AccessUntil has passed (never at checkout: its code must outlive the grace after it), or while
-// its check-in is after HorizonUntil. Absence otherwise means "no such stay", so a code the
-// schedule doesn't account for is removed.
+// service refuses a schedule older than the one it holds.
+//
+// A stay stays in the schedule for ClosedStayDays after its AccessUntil, so the hub can say whose
+// code it removed, or could not remove; such a stay is closed: its code belongs on no lock. A stay
+// whose check-in is after HorizonUntil is not in it yet. Absence otherwise means "no such stay",
+// and a code in an owned slot that no stay or emergency code accounts for is removed and reported
+// with ReasonUnaccountedCode and neither StayID nor EmergencyUnitID.
 type AccessSchedule struct {
 	ControllerID int64     `json:"controller_id"`
 	Version      int64     `json:"version"`
@@ -245,14 +251,16 @@ type LockStatus struct {
 // CodeStatus is one code on one lock. StayID is 0 for an emergency code, which names its unit and
 // period instead. The code itself is never reported.
 type CodeStatus struct {
-	StayID          int64     `json:"stay_id,omitempty"`
-	EmergencyUnitID int64     `json:"emergency_unit_id,omitempty"`
-	EmergencyPeriod int64     `json:"emergency_period,omitempty"`
-	LockID          int64     `json:"lock_id"`
-	Slot            int       `json:"slot"`
-	State           string    `json:"state"`
-	Reason          string    `json:"reason,omitempty"`
-	ObservedAt      time.Time `json:"observed_at"`
+	StayID          int64  `json:"stay_id,omitempty"`
+	EmergencyUnitID int64  `json:"emergency_unit_id,omitempty"`
+	EmergencyPeriod int64  `json:"emergency_period,omitempty"`
+	LockID          int64  `json:"lock_id"`
+	Slot            int    `json:"slot"`
+	State           string `json:"state"`
+	Reason          string `json:"reason,omitempty"`
+	// ObservedAt is when the lock was last read for this code: the read back that confirmed it
+	// or found it gone, not the time of the report.
+	ObservedAt time.Time `json:"observed_at"`
 }
 
 // ClimateStatus is one climate device as last seen.
