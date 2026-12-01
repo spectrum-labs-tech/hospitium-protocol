@@ -240,6 +240,14 @@ type AccessReport struct {
 	Events []AccessEvent `json:"events,omitempty"`
 }
 
+// AccessReportResponse answers an accepted report (any 2xx). Rows about a lock, stay, unit or
+// device that is not this hub's are dropped, never stored, and counted here: one such row never
+// costs the rest of the report. Only a malformed report is refused.
+type AccessReportResponse struct {
+	Accepted int `json:"accepted"`
+	Dropped  int `json:"dropped"`
+}
+
 // LockStatus is one lock as last seen.
 type LockStatus struct {
 	LockID         int64     `json:"lock_id"`
