@@ -57,9 +57,10 @@ type AccessScheduleResponse struct {
 }
 
 // AccessSchedule is everything one hub enforces. Version only ever rises for a hub; an access
-// service refuses a schedule older than the one it holds. Stays ending before ServerTime and
-// stays starting after HorizonUntil are left out: absence within the horizon means "no such
-// stay", so a code the schedule doesn't account for is removed.
+// service refuses a schedule older than the one it holds. A stay is left out only once its
+// AccessUntil has passed (never at checkout: its code must outlive the grace after it), or while
+// its check-in is after HorizonUntil. Absence otherwise means "no such stay", so a code the
+// schedule doesn't account for is removed.
 type AccessSchedule struct {
 	ControllerID int64     `json:"controller_id"`
 	Version      int64     `json:"version"`
@@ -87,8 +88,12 @@ type AccessUnit struct {
 // AccessLock is one door lock, addressed by its entity in the hub's home-automation system. A
 // lock serves one or more units: a shared front door carries the code of every stay behind it.
 type AccessLock struct {
-	LockID  int64   `json:"lock_id"`
-	Entity  string  `json:"entity"`
+	LockID int64  `json:"lock_id"`
+	Entity string `json:"entity"`
+	// BatteryEntity is where the lock's battery level is read, when it is reported apart from the
+	// lock itself. Empty: look on the lock.
+	BatteryEntity string `json:"battery_entity,omitempty"`
+	// UnitIDs are the units behind this door. A lock's emergency codes are those of the first.
 	UnitIDs []int64 `json:"unit_ids"`
 	// CodeLength is the length every code on this lock has. The access service never changes a
 	// lock's code length: on many locks that deletes every stored code.
@@ -175,12 +180,38 @@ const (
 	CodeRemoveFailed = "remove_failed" // should be gone and is not known to be; still trying
 )
 
+// Reasons a hub refuses a schedule it was offered.
+const (
+	ScheduleOlder           = "older_version"    // lower than the version it holds
+	ScheduleWrongController = "wrong_controller" // names another hub
+)
+
+// Reasons in CodeStatus.Reason and ClimateStatus.Reason. Consumers must tolerate values they
+// don't know: a newer access service may report more.
+const (
+	ReasonClockUntrusted   = "clock_untrusted"       // nothing is added or removed until the clock is trusted
+	ReasonNotConfirmed     = "not_confirmed"         // the lock read back something else
+	ReasonNoAnswer         = "no_answer"             // the lock did not answer the read back
+	ReasonLockUnreachable  = "lock_unreachable"      // the lock is offline
+	ReasonSlotConflict     = "slot_conflict"         // two open stays were given one slot
+	ReasonDuplicateCode    = "duplicate_code"        // the same code is wanted twice on one lock
+	ReasonLockNotServing   = "lock_not_serving_unit" // the lock serves none of the stay's units
+	ReasonUnaccountedCode  = "unaccounted_code"      // an owned slot held a code the schedule doesn't name
+	ReasonDeviceUnreach    = "device_unreachable"    // the climate device is offline
+	ReasonGroupConflict    = "group_conflict"        // held off: shared equipment is in another mode
+	ReasonSettingsInvalid  = "settings_invalid"      // the unit's settings can't be applied as given
+	ReasonChangeNotApplied = "change_not_applied"    // the device did not take a change
+)
+
 // AccessReport is the access service's whole view, sent after every pass and whenever something
 // changes. It is a snapshot, not a log: the control plane replaces what it knew.
 type AccessReport struct {
 	ServiceVersion string `json:"service_version"`
 	// ScheduleVersion is the schedule the hub holds on disk and is enforcing; 0 when it has none.
 	ScheduleVersion int64 `json:"schedule_version"`
+	// ScheduleProblem is set when the hub was offered a schedule and refused it (see the
+	// ScheduleProblem constants). It keeps enforcing the one it holds.
+	ScheduleProblem string `json:"schedule_problem,omitempty"`
 	// ClockTrusted is false when the hub can't vouch for its clock. It then adds and removes
 	// nothing, and holds heating and cooling where they are.
 	ClockTrusted bool            `json:"clock_trusted"`
@@ -216,11 +247,13 @@ type CodeStatus struct {
 
 // ClimateStatus is one climate device as last seen.
 type ClimateStatus struct {
-	DeviceID   int64     `json:"device_id"`
-	Reachable  bool      `json:"reachable"`
-	Mode       string    `json:"mode,omitempty"`
-	TargetC    *float64  `json:"target_c,omitempty"`
-	CurrentC   *float64  `json:"current_c,omitempty"`
+	DeviceID  int64    `json:"device_id"`
+	Reachable bool     `json:"reachable"`
+	Mode      string   `json:"mode,omitempty"`
+	TargetC   *float64 `json:"target_c,omitempty"`
+	CurrentC  *float64 `json:"current_c,omitempty"`
+	// Reason says why the device is not as its unit's settings want it; empty when it is.
+	Reason     string    `json:"reason,omitempty"`
 	ObservedAt time.Time `json:"observed_at"`
 }
 
