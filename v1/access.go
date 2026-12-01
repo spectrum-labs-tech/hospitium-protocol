@@ -205,6 +205,12 @@ const (
 	ReasonGroupConflict    = "group_conflict"        // held off: shared equipment is in another mode
 	ReasonSettingsInvalid  = "settings_invalid"      // the unit's settings can't be applied as given
 	ReasonChangeNotApplied = "change_not_applied"    // the device did not take a change
+	ReasonNoCode           = "no_code"               // the stay has no code to store
+	ReasonCodeFormat       = "code_format"           // the code is not digits of the lock's length
+	ReasonSlotNotOwned     = "slot_not_owned"        // the slot is outside those the hub owns on the lock
+	ReasonUnknownLock      = "unknown_lock"          // the stay names a lock the schedule doesn't have
+	ReasonInvalidLock      = "invalid_lock"          // the lock is described in a way that can't be enforced
+	ReasonEmergencySecret  = "bad_emergency_secret"  // the unit's emergency secret can't be read
 )
 
 // AccessReport is the access service's whole view, sent after every pass and whenever something
@@ -274,6 +280,7 @@ type AccessEvent struct {
 	ID     string    `json:"id"`
 	Kind   string    `json:"kind"`
 	LockID int64     `json:"lock_id"`
+	Slot   int       `json:"slot,omitempty"`
 	StayID int64     `json:"stay_id,omitempty"`
 	UnitID int64     `json:"unit_id,omitempty"`
 	At     time.Time `json:"at"`
