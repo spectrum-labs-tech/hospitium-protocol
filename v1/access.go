@@ -115,8 +115,12 @@ type AccessStay struct {
 	CheckOut    time.Time  `json:"check_out"`
 	AccessFrom  time.Time  `json:"access_from"`
 	AccessUntil time.Time  `json:"access_until"`
-	Code        string     `json:"code"`
-	Slots       []StaySlot `json:"slots"`
+	// Code is empty, and Slots too, when the stay has nothing to put on a lock: its unit has no
+	// lock, or its code isn't made yet. The stay still drives heating and cooling. An access
+	// service never stores an empty code and never treats one as "remove": a slot named with an
+	// empty code is reported failed.
+	Code  string     `json:"code"`
+	Slots []StaySlot `json:"slots"`
 }
 
 // StaySlot is where a stay's code lives on one lock. A stay keeps its slot for its whole life.
